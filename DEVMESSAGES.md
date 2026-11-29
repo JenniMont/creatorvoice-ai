@@ -218,7 +218,7 @@ The offline tests use mocked model responses and do not consume Groq API request
 
 Testing commands are available in [README.md](README.md).
 
-A separate live rate-limiting test is still pending.
+Live rate-limiting testing passed in the deployed environment. Excessive requests were rejected with HTTP 429 and a Retry-After header.
 
 ## Known Limitations
 
