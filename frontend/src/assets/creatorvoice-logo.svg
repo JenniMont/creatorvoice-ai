@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="title">
+<title id="title">CreatorVoice AI</title>
+<circle cx="252" cy="272" r="240" fill="#E9E4F7"/>
+<path d="M170 187L345 362" stroke="#5B5C8E" stroke-width="28" stroke-linecap="round"/>
+<circle cx="170" cy="187" r="47" fill="#5B5C8E"/>
+<circle cx="384" cy="410" r="155" fill="#5B5C8E"/>
+<g fill="#F7F8FC"><circle cx="416" cy="332" r="33"/><circle cx="297" cy="447" r="33"/><circle cx="446" cy="468" r="52"/></g>
+<g stroke="#B8A8EB" stroke-width="16" stroke-linecap="round"><path d="M535 452v34M562 433v72M589 411v116M616 378v182M643 410v118M670 434v70M697 449v40"/></g>
+</svg>
