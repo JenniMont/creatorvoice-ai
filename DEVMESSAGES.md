@@ -1,14 +1,14 @@
 # CreatorVoice AI – Development Notes
 
-This file documents the main problems found during development, the solutions that were implemented, and the current limitations of the application.
+This file documents the main challenges found during development, the decisions made, the solutions implemented, and the current limitations of the application.
 
 ## Factual Integrity in the Two-Agent Workflow
 
 During the initial integration tests, the Script Improver generated personal experiences, statistics, and promises that were not included in the original script.
 
-These responses passed Pydantic validation because they followed the expected structure. However, Pydantic validates the structure and data types, not whether the generated information is true.
+These responses passed Pydantic validation because they followed the expected structure. However, Pydantic validates data types and structure, not factual accuracy.
 
-A final evaluation stage was added to review the quality of the improved script and check its consistency with the original content.
+A final evaluation stage was added to review the quality of the improved script and its consistency with the original content.
 
 The original Analyzer response remains in the shared state, while the Improver receives filtered feedback to reduce unsupported suggestions.
 
@@ -20,7 +20,7 @@ A complete workflow uses three logical LLM calls:
 
 Early failures may skip later stages, and provider retries may increase the number of attempts.
 
-There is no automatic revision loop. Factual warnings are displayed so the user can review the generated content before using it.
+There is no automatic revision loop. Factual warnings are displayed so users can review the generated content before publishing.
 
 ## Structured Output Challenges
 
@@ -28,33 +28,27 @@ The final evaluator had problems generating valid structured responses. Four dif
 
 ### 1. Function Calling
 
-The initial implementation used ChatGroq's default structured output method.
-
-This method worked for the Analyzer and Improver, but the final evaluator sometimes returned an HTTP 400 error:
+ChatGroq's default structured output method worked for the Analyzer and Improver, but the final evaluator sometimes returned an HTTP 400 error:
 
 `tool_use_failed`
 
-This error occurred before the response reached local Pydantic validation.
+The error occurred before the response reached local Pydantic validation.
 
 ### 2. Strict JSON Schema
 
-The evaluator was updated to use strict JSON Schema.
-
-The first tests were successful, but later requests returned another error:
+The first tests were successful, but later requests returned:
 
 `json_validate_failed`
 
-GPT-OSS 20B supports strict JSON Schema, but the exact reason for these failures could not be identified.
+The exact reason for these failures could not be identified.
 
 ### 3. JSON Object Mode
-
-JSON Object Mode was tested as another option.
 
 The offline tests passed, but only one out of three live tests completed successfully. The other two returned the same `json_validate_failed` error.
 
 ### 4. Plain Text and Pydantic Validation
 
-The final approach requests a plain text response containing a JSON object. The evaluator prompt includes a JSON example and instructions about the required fields.
+The final approach requests a plain text response containing a JSON object. The prompt includes a JSON example and instructions about the required fields.
 
 The response is validated locally using:
 
@@ -64,47 +58,30 @@ FactualReview.model_validate_json(response.content, strict=True)
 
 Three consecutive live tests completed successfully after this change.
 
-This approach was selected for the final evaluator because it worked better during the integration tests. However, it does not guarantee that every response will contain valid JSON.
+This approach was selected because it worked better during integration testing, although invalid JSON is still possible.
 
-The Analyzer and Improver continue to use function calling. The model, Pydantic schemas, and LangGraph workflow remain the same.
+The Analyzer and Improver continue to use function calling.
 
 ## Workflow Error Handling
 
-Conditional edges were added to the LangGraph workflow to control what happens when a stage fails.
+Conditional edges were added to LangGraph to control what happens when a stage fails.
 
-The shared state uses four workflow statuses:
+| Status     | Description                                         |
+| ---------- | --------------------------------------------------- |
+| `running`  | The workflow is processing.                         |
+| `complete` | All stages completed successfully.                  |
+| `partial`  | A stage failed, but previous results are available. |
+| `failed`   | The Analyzer could not complete its task.           |
 
-| Status     | Description                                               |
-| ---------- | --------------------------------------------------------- |
-| `running`  | The workflow is processing.                               |
-| `complete` | All stages completed successfully.                        |
-| `partial`  | A stage failed, but previous results are still available. |
-| `failed`   | The Analyzer could not complete its task.                 |
-
-If the Analyzer fails, the workflow stops.
-
-If the Improver fails, the original analysis is preserved.
+If the Analyzer fails, the workflow stops. If the Improver fails, the original analysis is preserved.
 
 If the final evaluation fails, the improved script, alternative hooks, original analysis, and available local factual findings are preserved.
 
-In this case, the workflow status is `partial`, the review status is `unavailable`, and `final_analysis` and `factual_issues` are null.
+Specific exceptions are handled within the workflow stages. Validation diagnostics include field paths and error codes, while provider diagnostics may include the exception type, HTTP status, error code, and request ID.
 
-### Validation Diagnostics
-
-Validation errors include up to three field paths and error codes. For example:
-
-- `quality.hook [int_type]`
-- `response [json_invalid]`
-
-Provider errors can include the exception type, HTTP status, error code, and request ID when available.
-
-Raw model responses, input values, and full exception messages are not included in these diagnostics.
-
-Specific exceptions are handled instead of using a general exception handler in the workflow stages.
+Raw model responses and private input values are not included in these diagnostics.
 
 ## Creative Freedom and Factual Consistency
-
-One challenge during development was finding a balance between factual consistency and creativity.
 
 Content creators often use humor, fictional stories, imaginary situations, and dramatization. These types of content should not automatically be considered hallucinations.
 
@@ -112,97 +89,88 @@ The prompts were updated to allow creative content while reducing unsupported cl
 
 The current implementation includes:
 
-- Support for storytelling, humor, parody, fictional dialogue, and hypothetical situations.
-- Filtering of unsupported suggestions before they are sent to the Improver.
+- Support for fictional stories, humor, parody, and hypothetical situations.
+- Filtering of unsupported suggestions before they reach the Improver.
 - Local checks for certain personal experiences, statistics, and guarantees.
-- Support for straight and curly apostrophes in expressions such as "I've tried."
 - Separate evaluation of script quality and factual consistency.
 
-The evaluator uses five quality criteria: Hook, Clarity, Engagement, Tone, and Originality.
-
-Factual warnings do not prevent the user from receiving the improved script. They are provided as suggestions for reviewing the content before publishing.
+Factual warnings are advisory and do not prevent users from receiving their generated scripts.
 
 ## Frontend and Backend Integration
 
-The backend was implemented using FastAPI, and the frontend was built with React and Vite.
-
-The frontend sends five input fields to the backend:
-
-- Original script
-- Target audience
-- Tone
-- Video duration
-- Social media platform
-
-The backend validates the input using Pydantic before starting the LangGraph workflow.
+The backend was implemented using FastAPI, while the frontend was built with React and Vite.
 
 The initial results dashboard displayed evaluation scores, execution times, and other technical information.
 
 The interface was later simplified because content creators mainly need the improved script, alternative hooks, and factual warnings.
 
-Technical information is still available in the browser console when running the frontend in development mode. This information is not displayed in the production interface.
+Technical information remains available in the browser console during frontend development but is not displayed in the production interface.
 
 The frontend also handles loading states, incomplete results, API errors, and duplicate submissions while a request is processing.
 
 ## Stage-Based Streaming
 
-The first version of the API returned the results after the entire workflow finished.
+The first version of the API returned results only after the entire workflow finished.
 
-This meant that users could not see which stage was running while waiting for the response.
-
-A streaming endpoint was added:
+A streaming endpoint was added to show users which stage is running:
 
 `POST /api/analyze/stream`
 
-The original endpoint is still available:
+The original `/api/analyze` endpoint remains available.
 
-`POST /api/analyze`
+The streaming implementation uses LangGraph events, FastAPI's `StreamingResponse`, and NDJSON to communicate progress to the frontend.
 
-The streaming endpoint uses LangGraph events and FastAPI's `StreamingResponse` to send progress updates to the frontend using NDJSON.
+The updates come from the actual workflow execution rather than simulated progress.
 
-The frontend reads these updates and displays the current workflow stage:
-
-- Analyzing the script
-- Improving the script
-- Evaluating the results
-
-This implementation uses stage-based streaming instead of token-by-token streaming.
-
-Progress updates come from the actual workflow execution. They are not simulated, and streaming does not require additional LLM calls.
-
-The final results are displayed when the workflow finishes.
+Stage-based streaming was selected instead of token-by-token streaming to keep the implementation simple. It does not require additional LLM calls.
 
 ## Rate Limiting
 
-Each successful workflow requires three logical LLM calls through the Groq API.
+A basic in-memory rate limiter was added to reduce excessive Groq API usage.
 
-To reduce excessive API usage, a basic in-memory rate limiter was added to the backend.
+Both analysis endpoints share a default limit of two validated submissions per rolling minute per backend process.
 
-Both API endpoints share the same rate limiter.
+The limit can be configured using:
 
-The default limit is two validated workflow submissions per rolling minute. This value can be changed using the following environment variable:
+`ANALYSIS_REQUESTS_PER_MINUTE`
 
-```env
-ANALYSIS_REQUESTS_PER_MINUTE=2
-```
+When the limit is reached, the backend returns HTTP `429` with a `Retry-After` header. The frontend asks the user to wait before submitting another request.
 
-The backend must be restarted after changing this value.
+Caching was considered but was not implemented due to the current project scope and time constraints.
 
-When the limit is reached, the backend returns HTTP `429` with a `Retry-After` header before starting another workflow.
+## Deployment
 
-The frontend displays a message asking the user to wait before submitting another request.
+GitHub Pages was initially considered for hosting the application. However, it only supports static websites and cannot run the Python backend.
 
-The rate limiter is thread-safe and does not require additional dependencies.
+Render was selected because it allows both parts of the application to be hosted separately using the same GitHub repository.
 
-Caching was considered but was not implemented for the current project. The basic rate limiter was selected to keep the application simple and reduce unnecessary API usage.
+| Service         | Configuration      |
+| --------------- | ------------------ |
+| Frontend        | Render Static Site |
+| Backend         | Render Web Service |
+| Python version  | 3.13.9             |
+| Node.js version | 22.16.0            |
+| Hosting plan    | Free               |
+
+FastAPI and Uvicorn were added to the backend requirements before deployment.
+
+The Groq API key is stored as a private backend environment variable in Render. The frontend connects to the backend using `VITE_API_URL`.
+
+CORS was updated to support configurable origins, allowing both local development and the deployed frontend to access the backend.
+
+Both services were successfully deployed, and the application was tested through the public website.
+
+The frontend, backend health endpoint, and API documentation returned HTTP 200 during deployment verification.
+
+- Frontend: https://creatorvoice-ai.onrender.com
+- Backend: https://creatorvoice-ai-backend.onrender.com
+- API documentation: https://creatorvoice-ai-backend.onrender.com/docs
 
 ## Testing and Results
 
 ### Live Integration Testing
 
-Three different types of scripts were tested through the FastAPI backend.
-
-All three requests returned HTTP 200, completed all workflow stages, and generated three alternative hooks.
+Three different types of scripts were tested through the FastAPI backend. All three completed the workflow and generated three alternative hooks.
 
 | Content Type | Original Score | Improved Score | Factual Warnings | Stage Time Total |
 | ------------ | -------------: | -------------: | ---------------: | ---------------: |
@@ -216,33 +184,27 @@ Average results:
 - Improved score: 4.07/5
 - Stage execution time: 3.26 seconds
 
-The educational script preserved the original Python concepts.
+The educational script preserved the original Python concepts. The commercial script included more persuasive language but generated some factual warnings. The fictional script added creative dialogue without generating factual warnings.
 
-The commercial script included more persuasive language, but the evaluator identified some potentially unsupported claims.
+An earlier test using the same input three times produced execution times ranging from 3.25 to 29.01 seconds.
 
-The fictional script added creative dialogue and visual elements without generating factual warnings.
+These results show that response times can vary even when using the same input and model.
 
-An earlier test using the same input three times also completed successfully after switching the evaluator to plain text. Execution times ranged from 3.25 to 29.01 seconds.
-
-These results show that execution time can vary even when the same input and model are used.
-
-The scores represent the LLM's evaluation of the scripts, not actual social media performance.
+The scores represent the LLM's assessment, not actual social media performance.
 
 ### Partial Workflow Testing
 
-During frontend integration testing, the final evaluator failed after the Improver generated a commercial script.
+During frontend integration testing, the final evaluator failed after the Improver generated a commercial script containing an unsupported 10% discount.
 
-The improved script included a 10% discount that was not provided in the original content.
+The local factual checks detected the discount even though the final evaluation was unavailable.
 
-Although the final evaluation was unavailable, the local factual checks detected the unsupported discount.
+The frontend still displayed the improved script, alternative hooks, and available warning.
 
-The frontend still displayed the improved script, alternative hooks, and the available warning.
-
-This test showed that useful results can be preserved even when a later workflow stage fails.
+This test showed that useful results can be preserved when a later workflow stage fails.
 
 ### Offline Regression Testing
 
-After implementing streaming and rate limiting, the following checks passed:
+The following checks passed after implementing streaming and rate limiting. They were repeated successfully after deployment and the final interface updates.
 
 | Test                      | Result    |
 | ------------------------- | --------- |
@@ -252,69 +214,38 @@ After implementing streaming and rate limiting, the following checks passed:
 | Frontend ESLint           | Passed    |
 | Frontend production build | Passed    |
 
-The offline regression tests use mocked model responses and do not consume Groq API requests.
+The offline tests use mocked model responses and do not consume Groq API requests.
 
-The backend tests can be run from the project root:
+Testing commands are available in [README.md](README.md).
 
-```bash
-.venv/bin/python -m unittest discover -s tests -v
-```
-
-The Pydantic model and shared-state checks can also be run separately:
-
-```bash
-.venv/bin/python -m tests.test_models
-.venv/bin/python -m tests.test_state
-```
-
-The live workflow smoke test requires valid Groq credentials and consumes API requests:
-
-```bash
-.venv/bin/python -m tests.test_workflow
-```
-
-The frontend can be checked from the `frontend` directory:
-
-```bash
-node --test tests/api-stream.test.mjs
-npm run lint
-npm run build
-```
-
-The streaming and rate-limiting regression tests passed offline. A separate live rate-limiting test is still pending.
+A separate live rate-limiting test is still pending.
 
 ## Known Limitations
 
-- The application is currently designed for English-language scripts.
-- The LLM can still generate unsupported information.
-- Pydantic validates the response structure but does not verify factual accuracy.
+- The application currently supports English-language scripts.
+- The LLM can still generate unsupported information or invalid structured responses.
 - Local factual checks cover a limited number of English expressions.
-- The evaluator may miss unsupported claims or flag subjective marketing expressions.
-- Factual warnings may overlap or appear more than once.
-- Generated descriptions of changes may mention edits that are not present in the improved script.
-- Plain text responses may still contain invalid JSON.
-- Execution time depends on the model and API availability.
-- Factual consistency checks compare the generated content with the original script. They do not verify information using external sources.
+- Factual warnings may overlap, miss unsupported claims, or flag subjective expressions.
+- Factual consistency checks do not verify information using external sources.
 - LLM evaluation scores do not guarantee better social media performance.
-- Streaming updates may be delayed by the hosting environment.
-- Closing the browser connection does not necessarily stop a workflow that is already running.
-- The rate limiter is shared by all users within one backend process and resets when the backend restarts.
+- Response times depend on the model, API availability, and hosting environment.
+- The free hosting plan may cause delays after periods of inactivity.
+- Closing the browser does not necessarily stop an active workflow.
+- The API does not include user authentication.
+- The rate limiter is shared across users and resets when the backend restarts.
 - Groq may still reject requests because of its own API or token limits.
 
 The current implementation focuses on the main functionality and the LLM concepts covered in the course.
 
 ## Future Improvements
 
-Possible improvements for future versions include:
-
-- Improving prompts and structured output reliability.
-- Testing different LLMs.
-- Improving factual consistency checks.
-- Testing a larger variety of scripts.
-- Supporting additional languages.
-- Improving asynchronous execution and request cancellation.
-- Implementing per-user rate limiting and caching.
-- Monitoring token usage.
+- Add an interactive chat for further script improvements.
+- Expand language support, starting with Spanish and gradually adding other languages.
+- Improve prompts, factual checks, and structured output reliability.
+- Compare different LLMs and test a larger variety of scripts.
+- Improve asynchronous execution and request cancellation.
+- Implement per-user rate limiting and caching.
+- Monitor token usage and API consumption.
 
 These improvements are outside the current project scope.
 
