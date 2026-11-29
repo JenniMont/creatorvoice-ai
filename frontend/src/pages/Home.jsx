@@ -122,10 +122,12 @@ function Home() {
             {technologies.map((technology) => <li key={technology}>{technology}</li>)}
           </ul>
           <p>Configured LLM <strong>GPT-OSS 20B</strong></p>
+          <p>CreatorVoice AI uses two specialized AI agents that work together through LangGraph to analyze and improve scripts. Pydantic validates structured responses, while a final evaluation reviews script quality and identifies potentially unsupported claims.</p>
         </section>
         <section aria-labelledby="about-title">
           <h2 id="about-title">About the project</h2>
-          <p>I created CreatorVoice AI as part of my Software Development degree to explore how artificial intelligence can help content creators. My goal was to build a practical application that helps users improve their scripts while keeping their original ideas and personal style.</p>
+          <p>CreatorVoice AI is a college project I developed as part of my Software Development degree to explore how artificial intelligence can help content creators. My goal was to build a practical application that helps users improve their scripts while keeping their original ideas and personal style.</p>
+          <p>Through this project, I was able to apply my skills in full-stack development, LLM integration, workflow design, API development, testing, and cloud deployment.</p>
           <dl className="project-credits">
             <dt>Developer</dt><dd>Jenniffer Montoya</dd>
             <dt>Course</dt><dd>ITAI-4350 — Projects in Machine Learning</dd>

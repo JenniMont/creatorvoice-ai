@@ -176,6 +176,11 @@
   font-weight: 600;
 }
 
+.technology-list li {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
 .hero-art {
   position: relative;
   align-self: stretch;
