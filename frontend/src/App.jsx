@@ -54,7 +54,15 @@ function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <strong>CreatorVoice AI</strong>
-          <p>Academic project · ITAI-4350 · Dallas College</p>
+          <p>
+            Your ideas + Our creativity = Endless{' '}
+            <span className="footer-tagline-end">
+              possibilities{' '}
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--color-lavender)" aria-hidden="true">
+                <path d="M8 0c.9 5.1 2.9 7.1 8 8-5.1.9-7.1 2.9-8 8C7.1 10.9 5.1 8.9 0 8 5.1 7.1 7.1 5.1 8 0Z" />
+              </svg>
+            </span>
+          </p>
         </div>
       </footer>
     </div>

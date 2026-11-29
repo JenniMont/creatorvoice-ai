@@ -125,7 +125,7 @@ function Home() {
         </section>
         <section aria-labelledby="about-title">
           <h2 id="about-title">About the project</h2>
-          <p>CreatorVoice AI is an academic software development project demonstrating LLM integration, structured outputs, agent coordination, and AI-assisted evaluation.</p>
+          <p>I created CreatorVoice AI as part of my Software Development degree to explore how artificial intelligence can help content creators. My goal was to build a practical application that helps users improve their scripts while keeping their original ideas and personal style.</p>
           <dl className="project-credits">
             <dt>Developer</dt><dd>Jenniffer Montoya</dd>
             <dt>Course</dt><dd>ITAI-4350 — Projects in Machine Learning</dd>

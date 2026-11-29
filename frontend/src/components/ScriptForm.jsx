@@ -199,7 +199,7 @@ function ScriptForm({ onSubmit, onClear, isLoading = false }) {
       </div>
 
       <div className="studio-actions">
-        <button className="studio-submit" type="submit" disabled={isLoading}>Analyze &amp; Improve</button>
+        <button className="studio-submit" type="submit" disabled={isLoading}>Create</button>
         <button className="studio-secondary" type="button" disabled={isLoading} onClick={() => resetForm(exampleValues)}>Load Example</button>
         <button className="studio-secondary" type="button" disabled={isLoading} onClick={() => resetForm(initialValues)}>Clear</button>
       </div>

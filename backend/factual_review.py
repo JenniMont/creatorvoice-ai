@@ -10,7 +10,6 @@ from backend.models.script_improvement import ScriptImprovement
 from backend.models.script_input import ScriptInput
 
 
-# These patterns flag common claims in Analyzer feedback and generated results.
 CLAIM_PATTERNS: dict[IssueCategory, re.Pattern[str]] = {
     "statistic": re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|percent\b)", re.I),
     "personal_experience": re.compile(
@@ -61,7 +60,6 @@ def _normalize(text: str) -> str:
 
 
 def _sentences(text: str) -> list[str]:
-    # Keep explicit returns to real-world claims outside the preceding creative framing.
     return re.split(
         r"(?<=[.!?])\s+|;\s*|\n+|\s+(?=(?:in real life|in reality)\b)",
         text,
@@ -224,7 +222,6 @@ def review_script(
     if deterministic_issues is None:
         deterministic_issues = collect_deterministic_issues(script, analysis, improvement)
 
-    # Prefer the reviewer's explanation when both checks flag the same field and category.
     reviewed = {(issue.field, issue.category) for issue in review.issues}
     return review.model_copy(update={
         "issues": review.issues + [

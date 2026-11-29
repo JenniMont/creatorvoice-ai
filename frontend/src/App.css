@@ -334,6 +334,14 @@
   font-family: var(--font-heading);
 }
 
+.footer-tagline-end {
+  white-space: nowrap;
+}
+
+.footer-tagline-end svg {
+  vertical-align: -0.15em;
+}
+
 @media (max-width: 800px) {
   .container { width: calc(100% - 32px); }
   .feature-grid, .workflow-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

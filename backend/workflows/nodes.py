@@ -94,8 +94,6 @@ def evaluation_node(state: CreatorVoiceState) -> dict:
         if isinstance(error, APIStatusError):
             diagnostic += f" (HTTP {error.status_code})"
 
-            # Groq may embed generated text in the error body.
-            # Keep only metadata.
             body = error.body
             details = body.get("error", body) if isinstance(body, dict) else {}
             code = details.get("code") if isinstance(details, dict) else None
@@ -113,7 +111,6 @@ def evaluation_node(state: CreatorVoiceState) -> dict:
 
         elif isinstance(error, ValidationError):
             details = error.errors(include_input=False, include_context=False, include_url=False)
-            # Report schema locations and error codes only. Messages can contain response text.
             failures = []
             for detail in details[:3]:
                 path = ".".join(str(part) for part in detail["loc"]) or "response"
